@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoPop Dino Park</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#1d4a2a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;touch-action:manipulation;user-select:none}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:16px;text-align:center;background:linear-gradient(180deg,#2e7d46,#173d24);overflow-y:auto}
+.hidden{display:none!important}.badge{background:#ffd23f;color:#3a2a00;font-weight:900;letter-spacing:.12em;font-size:11px;padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(34px,9vw,54px);margin:10px 0 2px}h2{margin:8px 0}.tag{font-weight:800;font-size:17px}.sub{opacity:.93;max-width:540px;line-height:1.45}
+.btn{background:#ffd23f;color:#3a2a00;border:0;border-radius:16px;padding:13px 24px;font-size:17px;font-weight:900;margin:6px;box-shadow:0 4px 0 #c99700;cursor:pointer}
+.btn:active{transform:translateY(2px)}.btn2{background:#fff;color:#1d4a2a;box-shadow:0 4px 0 #a9cbb2}.btn:disabled{opacity:.45}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;flex-wrap:wrap;gap:4px}
+.pill{background:rgba(10,40,20,.66);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:800}
+#hud button{pointer-events:auto;background:rgba(10,40,20,.66);color:#fff;border:0;border-radius:999px;padding:6px 11px;font-weight:900;font-size:14px}
+#park{position:absolute;inset:0;background:linear-gradient(180deg,#8fd0f0 0%,#bfe8a8 34%,#5da85e 60%,#3d7d42 100%);overflow:hidden}
+#sun{position:absolute;top:44px;right:18px;font-size:44px}
+.plot{position:absolute;width:29%;height:21%;border-radius:18px;border:3px solid rgba(255,255,255,.75);background:rgba(255,255,255,.28);cursor:pointer;padding:4px;color:#173d24;font-weight:800;font-size:12px;line-height:1.3}
+.plot .dinos{font-size:30px;letter-spacing:2px;display:block;min-height:38px}
+.plot.sel{border-color:#ffd23f;background:rgba(255,210,63,.45)}
+.plot .bar{height:7px;background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden;margin-top:3px}
+.plot .bar i{display:block;height:100%;background:#ff9f1c}
+.visitor{position:absolute;font-size:24px;transition:left 2.4s linear,top 2.4s linear;z-index:2}
+#sheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:6;background:rgba(255,255,255,.96);color:#173d24;border-radius:18px;padding:12px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3);max-height:46%;overflow-y:auto}
+#sheet h3{margin:2px 0 6px}.row{display:flex;flex-wrap:wrap;justify-content:center}
+.sp{background:#eef7ee;border:2px solid #b9d9bc;border-radius:14px;padding:8px;margin:4px;width:104px;cursor:pointer;font-weight:800;font-size:12px;color:#173d24;line-height:1.35}
+.sp .em{font-size:30px;display:block}.sp:disabled{opacity:.42}
+.act{background:#2e7d46;color:#fff;border:0;border-radius:12px;padding:10px 14px;margin:4px;font-weight:900;cursor:pointer;font-size:14px}
+.act:disabled{opacity:.42}.act.alt{background:#ff9f1c;color:#3a2400}
+#toast{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:5}
+.goal{background:#fff;color:#173d24;border-radius:14px;padding:10px 14px;margin:5px;width:min(520px,94vw);text-align:left;font-weight:700;line-height:1.4}
+.goal.done{opacity:.75}.foot{font-size:12px;opacity:.85;margin-top:12px}
+</style></head><body>
+<div id="hud" class="hidden"><div><span class="pill" id="hudCoins"></span> <span class="pill" id="hudVis"></span> <span class="pill" id="hudHappy"></span></div>
+<div><button id="btnGoals">🎯</button> <button id="btnMute">🔊</button> <button id="btnMenu">☰</button></div></div>
+
+<div id="menu" class="panel" style="justify-content:center">
+ <div class="badge">NoPop · AD-FREE GAMES AND APPS</div>
+ <h1>🦕 Dino Park</h1><div class="tag">No ads. No popups. Just play.</div>
+ <p class="sub">Build your own friendly dinosaur park! Hatch eggs, feed your dinos, keep visitors smiling and earn coins to unlock new species. No roaring, no chasing — just happy herbivores and gentle giants.</p>
+ <div class="pill" id="menuStats"></div>
+ <button class="btn" id="btnPlay">▶ Open the park</button>
+ <button class="btn btn2" id="btnReset">Start a new park</button>
+ <div class="foot">NoPop by Maximozzilla · Works offline · Your park is saved on this device</div>
+</div>
+
+<div id="game" class="hidden"><div id="park"><div id="sun">☀️</div></div>
+ <div id="toast" class="pill hidden"></div>
+ <div id="sheet" class="hidden"></div></div>
+
+<div id="goals" class="panel hidden">
+ <h2>🎯 Park goals</h2><p class="sub">Finish goals to earn stars and unlock new dinosaurs!</p>
+ <div id="goalList"></div>
+ <button class="btn" id="btnGoalsBack">Back to park</button>
+</div>
+
+<script>
+"use strict";
+/* Original friendly park sim. unlock = total visitors needed. */
+const SPECIES=[
+ {id:"trike",em:"🦕",name:"Triceratops",cost:50,food:"🌿",appeal:2,unlock:0,blurb:"Gentle plant-muncher with three horns."},
+ {id:"stego",em:"🦖",name:"Stegosaurus",cost:120,food:"🍃",appeal:3,unlock:0,blurb:"Plates along its back, tiny brain, big heart."},
+ {id:"anky",em:"🐢",name:"Ankylosaurus",cost:220,food:"🌱",appeal:4,unlock:40,blurb:"Armoured like a walking castle."},
+ {id:"para",em:"🦒",name:"Parasaurolophus",cost:360,food:"🌾",appeal:5,unlock:100,blurb:"Toots tunes through its head crest."},
+ {id:"brachio",em:"🦕",name:"Brachiosaurus",cost:600,food:"🌳",appeal:8,unlock:220,blurb:"Taller than the park gates. Eats treetops."},
+ {id:"ptero",em:"🦅",name:"Pterodactyl",cost:900,food:"🐟",appeal:10,unlock:400,blurb:"Glides in happy circles over the park."},
+ {id:"trex",em:"🦖",name:"T. rex (friendly!)",cost:1400,food:"🍖",appeal:14,unlock:700,blurb:"Big grin, tiny arms, loves waving at visitors."},
+ {id:"diplo",em:"🦕",name:"Diplodocus",cost:2200,food:"🌿",appeal:18,unlock:1100,blurb:"The longest neck in the park."}];
+const GOALS=[
+ {id:"g1",text:"Hatch your first dinosaur",check:function(s){return s.totalHatched>=1;}},
+ {id:"g2",text:"Welcome 50 visitors in total",check:function(s){return s.totalVisitors>=50;}},
+ {id:"g3",text:"Have 6 dinosaurs in the park at once",check:function(s){return dinoCount(s)>=6;}},
+ {id:"g4",text:"Welcome 250 visitors in total",check:function(s){return s.totalVisitors>=250;}},
+ {id:"g5",text:"Fill all 6 enclosures",check:function(s){return s.plots.filter(function(p){return p.species;}).length>=6;}},
+ {id:"g6",text:"Welcome 800 visitors in total",check:function(s){return s.totalVisitors>=800;}},
+ {id:"g7",text:"Have 12 dinosaurs in the park at once",check:function(s){return dinoCount(s)>=12;}},
+ {id:"g8",text:"Earn 3,000 coins in total",check:function(s){return s.totalEarned>=3000;}}];
+function newPark(){return{coins:160,totalVisitors:0,totalHatched:0,totalEarned:0,stars:0,goalsDone:{},
+ plots:[0,1,2,3,4,5].map(function(){return{species:null,count:0,level:1,food:100};})};}
+function speciesById(id){return SPECIES.filter(function(s){return s.id===id;})[0];}
+function dinoCount(s){return s.plots.reduce(function(a,p){return a+p.count;},0);}
+function appeal(s){return s.plots.reduce(function(a,p){if(!p.species)return a;var sp=speciesById(p.species);
+ return a+sp.appeal*p.count*p.level*(p.food>25?1:0.4);},0);}
+function happiness(s){var occ=s.plots.filter(function(p){return p.species;});if(!occ.length)return 100;
+ return Math.round(occ.reduce(function(a,p){return a+p.food;},0)/occ.length);}
+function tick(s){var ap=appeal(s);var visitors=ap===0?0:Math.max(1,Math.round(ap*(0.6+happiness(s)/160)));
+ var earned=visitors*2;s.coins+=earned;s.totalVisitors+=visitors;s.totalEarned+=earned;
+ s.plots.forEach(function(p){if(p.species)p.food=Math.max(0,p.food-3);});
+ return{visitors:visitors,earned:earned};}
+function hatchCost(sp,count){return Math.round(sp.cost*(1+count*0.5));}
+function feedCost(p){return 8+p.count*4;}
+function upgradeCost(p){return 90*p.level;}
+function capacity(p){return 2+p.level;}
+function checkGoals(s){var newly=[];GOALS.forEach(function(g){if(!s.goalsDone[g.id]&&g.check(s)){s.goalsDone[g.id]=1;s.stars++;newly.push(g);}});return newly;}
+if(typeof module!=="undefined")module.exports={SPECIES:SPECIES,GOALS:GOALS,newPark:newPark,tick:tick,appeal:appeal,
+ happiness:happiness,dinoCount:dinoCount,hatchCost:hatchCost,feedCost:feedCost,upgradeCost:upgradeCost,capacity:capacity,checkGoals:checkGoals};
+
+if(typeof document!=="undefined"){
+var $=function(id){return document.getElementById(id);};
+var st=null;try{st=JSON.parse(localStorage.getItem("dinopark")||"null");}catch(e){}
+if(!st||!st.plots)st=newPark();
+var muted=localStorage.getItem("dinopark_mute")==="1",sel=-1,timer=null,visEls=[];
+function save(){try{localStorage.setItem("dinopark",JSON.stringify(st));}catch(e){}}
+function beep(f,d){if(muted)return;try{var C=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());var o=C.createOscillator(),g=C.createGain();o.frequency.value=f;g.gain.setValueAtTime(.11,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+(d||.15));o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+(d||.15));}catch(e){}}
+function show(id){["menu","game","goals"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});$("hud").classList.toggle("hidden",id==="menu");}
+var POS=[[3,14],[36,14],[69,14],[3,40],[36,40],[69,40]];
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.remove("hidden");
+ clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add("hidden");},2600);}
+function render(){save();$("hudCoins").textContent="🪙 "+st.coins;$("hudVis").textContent="🧑‍🤝‍🧑 "+st.totalVisitors;
+ $("hudHappy").textContent="😊 "+happiness(st)+"%  ⭐"+st.stars;
+ var park=$("park");park.querySelectorAll(".plot").forEach(function(e){e.remove();});
+ st.plots.forEach(function(p,i){var b=document.createElement("button");b.className="plot"+(i===sel?" sel":"");
+  b.style.left=POS[i][0]+"%";b.style.top=POS[i][1]+"%";
+  if(p.species){var sp=speciesById(p.species);
+   b.innerHTML='<span class="dinos">'+sp.em.repeat(Math.min(p.count,4))+"</span>"+sp.name+" ×"+p.count+" · Lv"+p.level+
+    '<div class="bar"><i style="width:'+p.food+'%"></i></div>'+(p.food<=25?"🍽️ Hungry!":"Full & happy");}
+  else b.innerHTML='<span class="dinos">🥚</span>Empty enclosure<br>Tap to hatch';
+  b.onclick=function(){sel=i;render();sheet();beep(520,.07);};park.appendChild(b);});
+ if(sel>=0)sheet();}
+function sheet(){var p=st.plots[sel],sh=$("sheet");sh.classList.remove("hidden");
+ if(!p.species){sh.innerHTML="<h3>🥚 Hatch a dinosaur</h3><div class='row'>"+SPECIES.map(function(sp){
+   var locked=st.totalVisitors<sp.unlock,cost=hatchCost(sp,0);
+   return "<button class='sp' data-sp='"+sp.id+"' "+((locked||st.coins<cost)?"disabled":"")+"><span class='em'>"+(locked?"🔒":sp.em)+"</span>"+sp.name+"<br>"+
+    (locked?"Unlock: "+sp.unlock+" visitors":"🪙 "+cost+" · eats "+sp.food)+"<br><small>"+sp.blurb+"</small></button>";}).join("")+
+   "</div><button class='act alt' id='shClose'>Close</button>";
+  sh.querySelectorAll("[data-sp]").forEach(function(b){b.onclick=function(){var sp=speciesById(b.dataset.sp),cost=hatchCost(sp,0);
+   if(st.coins<cost)return;st.coins-=cost;p.species=sp.id;p.count=1;p.level=1;p.food=100;st.totalHatched++;
+   beep(880,.2);toast("🐣 A baby "+sp.name+" hatched!");after();};});}
+ else{var sp=speciesById(p.species),hc=hatchCost(sp,p.count),fc=feedCost(p),uc=upgradeCost(p),full=p.count>=capacity(p);
+  sh.innerHTML="<h3>"+sp.em+" "+sp.name+" ×"+p.count+" · Level "+p.level+" enclosure</h3>"+
+   "<div>Food "+Math.round(p.food)+"% · Visitors love them: "+"❤️".repeat(Math.min(5,Math.ceil(sp.appeal/3)))+"</div><div class='row'>"+
+   "<button class='act' id='shFeed' "+(st.coins<fc?"disabled":"")+">"+sp.food+" Feed (🪙"+fc+")</button>"+
+   "<button class='act' id='shHatch' "+((full||st.coins<hc)?"disabled":"")+">🥚 Hatch another (🪙"+hc+")</button>"+
+   "<button class='act' id='shUp' "+(st.coins<uc?"disabled":"")+">⬆️ Bigger enclosure (🪙"+uc+")</button>"+
+   "<button class='act alt' id='shClose'>Close</button></div>"+
+   (full?"<div>Enclosure full — upgrade for room for more!</div>":"");
+  $("shFeed").onclick=function(){if(st.coins<fc)return;st.coins-=fc;p.food=100;beep(700);toast(sp.em+" Yum yum! Happy dinos.");after();};
+  $("shHatch").onclick=function(){if(st.coins<hc||full)return;st.coins-=hc;p.count++;st.totalHatched++;beep(880,.2);toast("🐣 Another "+sp.name+"!");after();};
+  $("shUp").onclick=function(){if(st.coins<uc)return;st.coins-=uc;p.level++;beep(990,.2);toast("🏗️ Enclosure upgraded to level "+p.level+"!");after();};}
+ $("shClose").onclick=function(){sel=-1;$("sheet").classList.add("hidden");render();};}
+function after(){var newly=checkGoals(st);newly.forEach(function(g){toast("🎯 Goal done: "+g.text+" ⭐");beep(1174,.3);});render();}
+function wander(){var park=$("park");var n=Math.min(6,Math.round(appeal(st)/6));
+ while(visEls.length<n){var v=document.createElement("div");v.className="visitor";
+  v.textContent=["🧒","👧","👦","👩","👨","🧑"][visEls.length%6];park.appendChild(v);visEls.push(v);}
+ while(visEls.length>n){visEls.pop().remove();}
+ visEls.forEach(function(v){v.style.left=(4+Math.random()*88)+"%";v.style.top=(64+Math.random()*26)+"%";});}
+function start(){show("game");render();wander();
+ clearInterval(timer);timer=setInterval(function(){if($("game").classList.contains("hidden"))return;
+  var r=tick(st);if(r.visitors>0&&Math.random()<.5)toast("🧑‍🤝‍🧑 "+r.visitors+" visitors paid 🪙"+r.earned);
+  var hungry=st.plots.some(function(p){return p.species&&p.food<=12;});
+  if(hungry)toast("🍽️ Some dinos are hungry — tap their enclosure to feed them!");
+  after();wander();},4000);}
+function menu(){show("menu");clearInterval(timer);
+ $("menuStats").textContent="🪙 "+st.coins+" · 🦕 "+dinoCount(st)+" dinos · 🧑‍🤝‍🧑 "+st.totalVisitors+" visitors · ⭐ "+st.stars;}
+$("btnPlay").onclick=start;$("btnMenu").onclick=menu;
+$("btnReset").onclick=function(){st=newPark();sel=-1;save();menu();toast("New park started!");};
+$("btnGoals").onclick=function(){show("goals");
+ $("goalList").innerHTML=GOALS.map(function(g){var d=st.goalsDone[g.id];
+  return "<div class='goal"+(d?" done":"")+"'>"+(d?"✅":"🎯")+" "+g.text+(d?" ⭐":"")+"</div>";}).join("")+
+  "<div class='goal'>🦕 Species unlocked: "+SPECIES.filter(function(s){return st.totalVisitors>=s.unlock;}).length+" / "+SPECIES.length+
+  " — welcome more visitors to unlock the rest!</div>";};
+$("btnGoalsBack").onclick=start;
+$("btnMute").textContent=muted?"🔇":"🔊";
+$("btnMute").onclick=function(){muted=!muted;localStorage.setItem("dinopark_mute",muted?"1":"0");$("btnMute").textContent=muted?"🔇":"🔊";};
+menu();
+}
+</script></body></html>
