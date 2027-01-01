@@ -12,7 +12,7 @@ BT="$SDK/build-tools/34.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 APP=app/src/main
 BUILD=build
-APK="$BUILD/DinoPark-v1.0.apk"
+APK="$BUILD/DinoPark-v13.5.apk"
 
 KEYSTORE="${KEYSTORE:-debug.keystore}"
 KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
